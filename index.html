@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f5c5a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Inventaire">
+<title>Inventaire stock</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icone-32.png">
+<style>
+:root{--bg:#3F7775;--bg-panel:#386b69;--bg-head:#2f5c5a;--ink:#DCC79D;--ink-soft:#c9b78f;--cell:#fff;--cell-ink:#141c1b;--line:#16302f;--ok:#0a8a3a;--warn:#d98500;--nok:#d11f1f;--info:#4ea8ff;--focus:#f0a202}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",-apple-system,Roboto,Calibri,Arial,sans-serif;font-size:16px;overflow-x:clip}
+body{user-select:none;-webkit-user-select:none}
+input,textarea{user-select:text;-webkit-user-select:text}
+.wrap{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+header.top{position:sticky;top:0;z-index:10;background:var(--bg-head);padding:calc(env(safe-area-inset-top) + 6px) 10px 6px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+header.top img.r{height:38px}header.top img.a{height:26px}
+header.top h1{flex:1;text-align:center;margin:0;font-size:20px;letter-spacing:.06em}
+#band{position:sticky;top:calc(env(safe-area-inset-top) + 51px);z-index:9;font-size:13px;padding:5px 12px;display:flex;gap:8px;align-items:center;border:0;width:100%;font-family:inherit;text-align:left}
+#band.loc,#band.busy{background:var(--info);color:#06233f}#band.ok{background:var(--ok);color:#fff}#band.off{background:var(--warn);color:#1c1200}#band.err{background:var(--nok);color:#fff}
+main{flex:1;padding:12px 12px calc(env(safe-area-inset-bottom) + 84px)}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:10;background:var(--bg-head);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs div{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
+nav.tabs button{background:none;border:0;color:var(--ink-soft);font:inherit;font-size:14px;font-weight:600;padding:8px 0 10px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:58px}
+nav.tabs button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs button.on{color:var(--ink);background:rgba(220,199,157,.12)}
+body.focus nav.tabs{display:none}body.focus main{padding-bottom:calc(env(safe-area-inset-bottom) + 16px)}
+.card{background:var(--bg-panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.btn{background:#fff;color:#000;border:1px solid #fff;border-radius:10px;padding:0 16px;min-height:52px;font:inherit;font-size:17px;font-weight:700;cursor:pointer}
+.btn:active{background:#f1ece1}.btn:disabled{opacity:.45}
+.btn.main{background:var(--ink);border-color:var(--ink);color:var(--cell-ink)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:rgba(220,199,157,.6)}
+.btn.danger{color:var(--nok)}
+.btn.sm{min-height:44px;font-size:15px;padding:0 12px}
+.full{width:100%}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.sess{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}
+.sess .big{font-size:18px;font-weight:700;color:#fff}
+.sess .lab{font-size:14px;color:var(--ink-soft)}
+.num{display:inline-block;background:var(--ink);color:var(--cell-ink);border-radius:6px;padding:1px 8px;font-weight:800}
+.prog{height:12px;background:var(--bg-head);border-radius:6px;overflow:hidden;margin:10px 0 4px}
+.prog>div{height:100%;background:var(--ok)}
+.progt{display:flex;justify-content:space-between;font-size:14px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 10px}
+.seg button{min-height:44px;border-radius:8px;border:1px solid rgba(220,199,157,.5);background:transparent;color:var(--ink);font:inherit;font-size:15px;font-weight:600}
+.seg button.on{background:var(--ink);color:var(--cell-ink);border-color:var(--ink)}
+input[type=text],input[type=date],input[type=search],input[type=password]{width:100%;font:inherit;font-size:17px;min-height:48px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--cell-ink)}
+label.f{display:block;font-size:14px;color:var(--ink-soft);margin:10px 0 4px}
+.prod{margin-bottom:10px}
+.prod h3{margin:0 0 6px;font-size:17px;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.prod h3 small{color:var(--ink-soft);font-weight:400;font-size:14px}
+.vars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.vt{min-height:62px;border-radius:10px;border:2px solid #fff;background:#fff;color:var(--cell-ink);font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding:4px}
+.vt b{font-size:18px}.vt span{font-size:13px;font-variant-numeric:tabular-nums}
+.vt.done{background:var(--ok);border-color:var(--ok);color:#fff}
+.vt.zero{background:#5d6b6a;border-color:#5d6b6a;color:#fff}
+.vt.off{background:transparent;border:2px dashed rgba(220,199,157,.55);color:var(--ink-soft)}
+.vt.on{background:var(--ink);border-color:var(--ink);color:var(--cell-ink)}
+.leg{display:flex;flex-wrap:wrap;gap:10px;font-size:13px;color:var(--ink-soft);margin:4px 0 10px}
+.leg i{display:inline-block;width:13px;height:13px;border-radius:3px;vertical-align:-2px;margin-right:4px;background:#fff}
+.rhead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.rhead h2{margin:0;font-size:24px;color:#fff;flex:1}
+.rhead .kg{font-size:14px;color:var(--ink-soft);text-align:right}
+.empl{display:flex;gap:10px;align-items:center;padding:6px 4px;width:100%;background:none;border:0;border-bottom:1px solid rgba(22,48,47,.6);color:var(--ink);font:inherit;text-align:left;min-height:48px}
+.empl:last-child{border-bottom:0}
+.empl .d{flex:1;font-size:15px}
+.empl .d em{display:block;font-style:normal;font-size:13px;color:var(--ink-soft)}
+.empl .t{font-weight:800;color:#fff;font-size:17px;white-space:nowrap}
+.empl .t small{font-weight:400;font-size:13px;color:var(--ink-soft);margin-left:3px}
+.empl .ed{font-size:13px;border:1px solid rgba(220,199,157,.6);border-radius:6px;padding:2px 6px}
+.screen{background:#fff;color:var(--cell-ink);border-radius:10px;padding:10px;min-height:96px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:36px}
+.chip{background:#e8f0ef;border:1px solid #9bb9b6;border-radius:8px;padding:4px 10px;font:inherit;font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--cell-ink)}
+.chip.x{background:#fdf1d8;border-color:#d9b46a}
+.chip.sel{outline:3px solid var(--focus);outline-offset:1px;background:#fff}
+.mv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.mv .btn{font-size:20px}
+.plus{color:#6b7c7a;font-weight:700}
+.cur{font-size:26px;font-weight:800;border-bottom:3px solid var(--focus);min-width:30px;padding:0 4px;font-variant-numeric:tabular-nums}
+.hint{color:#6b7c7a;font-size:15px}
+.tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;border-top:1px solid #ddd;padding-top:6px}
+.tot b{font-size:28px;font-variant-numeric:tabular-nums}
+.tot span{font-size:17px;color:#33504d;font-variant-numeric:tabular-nums}
+.pad{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.pad button{min-height:60px;border-radius:10px;border:0;background:#fff;color:var(--cell-ink);font:inherit;font-size:26px;font-weight:700}
+.pad button:active{filter:brightness(.88)}
+.pad .op{background:var(--bg-head);color:var(--ink)}
+.pad .op small{display:block;font-size:12px;font-weight:600;margin-top:-4px}
+.pad .add{background:var(--ink);color:var(--cell-ink);font-size:21px;grid-row:span 2}
+.pad .z{grid-column:span 2}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:7px 4px;border-bottom:1px solid rgba(22,48,47,.6);text-align:left}
+th{color:var(--ink-soft);font-weight:600;font-size:13px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.ec{font-weight:700}.pos{color:#9ff0b7}.neg{color:#ffb3a8}
+tfoot td{font-weight:800;color:#fff;border-top:2px solid var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-bottom:6px}
+.stats b{display:block;font-size:22px;color:#fff;font-variant-numeric:tabular-nums}
+.stats span{font-size:13px;color:var(--ink-soft)}
+.pg{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.pg .hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pg .hd b{color:#fff;font-size:18px}
+.pg .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.pg .two label{font-size:13px;color:var(--ink-soft)}
+.pg .two input{min-height:44px;margin-top:2px}
+.vlist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.vchip{display:flex;align-items:center;background:#fff;color:var(--cell-ink);border-radius:8px;font-weight:700;padding-left:10px;min-height:40px}
+.vchip button{border:0;background:none;color:var(--nok);font-size:16px;min-width:38px;min-height:40px}
+details.par{background:var(--bg-panel);border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
+details.par summary{padding:12px;font-weight:700;font-size:17px;color:#fff;list-style:none;display:flex;justify-content:space-between;cursor:pointer}
+details.par summary::-webkit-details-marker{display:none}
+details.par summary::after{content:"▾";color:var(--ink-soft)}
+details.par[open] summary::after{content:"▴"}
+details.par .in{padding:0 12px 12px}
+.chk{display:flex;flex-wrap:wrap;gap:6px}
+.chk label{display:flex;align-items:center;gap:6px;background:#fff;color:var(--cell-ink);border-radius:8px;padding:0 12px;min-height:44px;font-weight:700}
+.chk input{width:20px;height:20px}
+.mut{color:var(--ink-soft);font-size:14px}
+h2.t{font-size:20px;margin:4px 0 10px;color:#fff}
+.slist button{display:flex;justify-content:space-between;align-items:center;width:100%;margin-bottom:6px;text-align:left}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;z-index:30}
+.modal .box{background:var(--bg-panel);border:1px solid var(--line);border-radius:16px 16px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px);width:100%;max-width:480px;max-height:88vh;overflow:auto}
+.modal textarea{width:100%;height:220px;font-family:Consolas,monospace;font-size:12px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 76px);transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:999px;font-size:15px;z-index:40;max-width:90vw;text-align:center}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><img class="r" alt="RIVA" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJwAAACUCAMAAABRNbASAAAAwFBMVEXDtI8Ye3dSiXy9so6nqIotf3lxlIGXooeGm4Q9hHtij4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA42pR9AAAAQHRSTlP//////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAxTExCQAAA21JREFUeNrt3OmSgyAMAGAKIRzv/8DbnV6i4VAI6kzys9tlviEGLILqceFQt8DZ/TENp8Hsjnk4tTsm4sx+Xb31oNE7+DZtwGHU9gq4uGAtO/wpPBenfbk9QHsSLnhouGKdPgGnofX/IUzGIexpodJ7Y3H7aP/JxVm4eKCNYm7H4QKoQ1HovI4ZIsV5dTgcMw5BdQRYRpx1qi8yuhG4qLrDaCacUwOC7Ltu3JEyb9X14lCNChiOc2pc+LG4AGpk4EhcMGpsjMQND7gybp3Ya+GUvTLOXRmn9JVx7sq45Kq7HM5dGafYcM+lp5Fj3TAcOB91CPq5dAOjpolBOIjLCzn03EiZMBYH25tsNAPyOgJH/vAMrr9e+3HZn+zYXa/dOMgvtOHZOFNaBDyoi6Nw5SU23/djohNXW92FrpGuD+dqC6f2RFyoLuu6nhrrwlU77jncmY45ogtXXw8/1HXfVZ0eHLQ8S4gn4XzbY5hzcG1PieAcXGjC+XNwbU/X8Mo4LbiDT6oFJzjBCU5wt8Kpmbid+7dm9tzj+N63e+wCE5zgBCc4wd0KpwQnaRWc4AQnOMEJTnCCE5zgBCc4wQlOcIITnOBujdOrDXWOXsEz2z2BOntejg0Xya1YmtgT6MmjQaw4C9QOOyD6Ewqb8Zhw77wClVVPPseGiTgqg1jIKrkBlAv3IJJF9SaUNlmy4bb1aoms2uLIxIbbfkJVsC9u7GXDbfupVKv0lmg23OcKs6sMErVq3PrwDTtuXZv5WgXLcDK4MvavegqyterJv/Hi0nrVRK2Gz8wV6SmMEReTzzA7Kptv9eA8nE3uQfK16nOzHScuzavKjsB608szcLg4jOSzWX0NNoaawjhxYZHXfK26xaBi5uEW1xlZq8sqCFQDrLjfleSJeRWTVmDwafQq7vGdNPNZhfWwMg33qddAzU/v+tWvQGKo48V96tUTMwDyHpWv49514KisuvrZGV5cejoIW06r4TwcZt8gFBteC8KMe2TfRuIajuFx4yB3TCw9/f/avbweqLlxmPl19f2H35bld/UsDgly436vbaKymh56dutGuHG/vGL+Xi9txM3D4fbFBtn7NzPwNHoTzpJZJe+QkhvAKbhPXrG23vRL9vZMNeyPJe71SSDfH7n+8v8rCOmvv77r7K3eJyy4nfEHRUA4tkOoqFcAAAAASUVORK5CYII="><h1>INVENTAIRE</h1><img class="a" alt="ACOR" src="data:image/png;base64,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"></header>
+<button id="band" class="loc" data-a="bandInfo"><b>●</b><span id="bandTxt">Mode local</span></button>
+<main id="app"></main>
+</div>
+<nav class="tabs"><div>
+<button data-tab="compter" class="on"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Compter</button>
+<button data-tab="recap"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Récap</button>
+<button data-tab="param"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Paramètres</button>
+</div></nav>
+<div id="modal" class="modal hide"><div class="box" id="modalBox"></div></div>
+<div id="toast" class="toast hide"></div>
+
+<script>
+{
+"use strict";
+const FRAMED = window.self !== window.top;
+const CLE = "inventaire_stock_v1";
+const OLD = "2000-01-01 00:00:00";
+const VARS_STD = ["P3", "P4", "P5", "P6", "P8"];
+
+/* ================= Outils ================= */
+const pad2 = n => String(n).padStart(2, "0");
+function today(){ const d = new Date(); return d.getFullYear() + "-" + pad2(d.getMonth()+1) + "-" + pad2(d.getDate()); }
+function fmt(d){ return d.getFullYear() + "-" + pad2(d.getMonth()+1) + "-" + pad2(d.getDate()) + " " + d.toTimeString().slice(0, 8); }
+function stamp(old){ // horodatage toujours postérieur à l'ancien (2 modifs dans la même seconde)
+  let d = new Date();
+  if (old){ const o = new Date(old.replace(" ", "T")); if (!isNaN(o) && o >= d) d = new Date(o.getTime() + 1000); }
+  return fmt(d);
+}
+function uid(){ return "L" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function fr(dt){ const [y, m, d] = dt.split("-"); return d + "/" + m + "/" + y; }
+function esc(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function n2(x){ return Number(x).toLocaleString("fr-FR", {maximumFractionDigits: 1}); }
+function kgNum(s){ const v = parseFloat(String(s ?? "").replace(",", ".")); return isNaN(v) ? null : v; }
+function csvLine(a){ return a.map(v => { v = String(v ?? ""); return /[;"\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(";"); }
+function toCsv(head, rows){ return "﻿" + [csvLine(head), ...rows.map(csvLine)].join("\r\n") + "\r\n"; }
+function parseCsv(txt){ // -> tableau d'objets (1re ligne = en-têtes)
+  txt = String(txt || "").replace(/^﻿/, "");
+  const out = []; let row = [], f = "", q = false;
+  for (let i = 0; i < txt.length; i++){
+    const c = txt[i];
+    if (q){ if (c === '"'){ if (txt[i+1] === '"'){ f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ";"){ row.push(f); f = ""; }
+    else if (c === "\n"){ row.push(f.replace(/\r$/, "")); out.push(row); row = []; f = ""; }
+    else f += c;
+  }
+  if (f !== "" || row.length){ row.push(f.replace(/\r$/, "")); out.push(row); }
+  const h = (out.shift() || []).map(s => s.trim());
+  return out.filter(r => r.some(x => x !== "")).map(r => Object.fromEntries(h.map((k, i) => [k, (r[i] ?? "").trim()])));
+}
+
+/* ================= Données ================= */
+function defProds(){
+  const L = [];
+  const add = (p, vs) => L.push({Produit: p, Code: "", Poids: "", Variantes: vs.join(","), Supprime: "", Horodatage: OLD});
+  ["PAFC", "PAFR"].forEach(p => add(p, ["P5", "P8"]));
+  add("PAF10", ["P3", "P6"]);
+  ["ST15C","ST20","ST25","ST25C","ST25CS","ST40","ST35","ST50","ST50C","ST60","ST65C"].forEach(p => add(p, ["P3","P4","P5","P6"]));
+  return L;
+}
+function devId(){ return Math.random().toString(36).slice(2, 7); }
+
+let S;
+try { S = JSON.parse(localStorage.getItem(CLE)); } catch(e) {}
+if (!S || !S.prods) S = {prods: defProds(), me: {qui: "", dev: devId()}, cur: {date: today(), num: 1}, gh: {repo: "", token: "", branch: "main"}, shas: {}, dirty: {}, sessions: [], rows: []};
+function save(){ try { localStorage.setItem(CLE, JSON.stringify(S)); } catch(e) {} }
+
+/* ---------- Accès ---------- */
+const prods = () => S.prods.filter(p => !p.Supprime);
+const varsOf = p => p.Variantes.split(",").map(s => s.trim()).filter(Boolean);
+const allReps = () => prods().flatMap(p => varsOf(p).map(v => p.Produit + " " + v));
+function prodOf(rep){ const i = rep.lastIndexOf(" "); return S.prods.find(p => p.Produit === rep.slice(0, i)); }
+function session(date, num){ return S.sessions.find(s => !s.Supprime && s.Date === (date ?? S.cur.date) && +s.Comptage === +(num ?? S.cur.num)); }
+function sessReps(s){ return s ? s.Reperes.split(",").map(x => x.trim()).filter(Boolean) : []; }
+function parseDet(det){ return String(det || "").split("+").filter(Boolean).map(t => { const [v, n] = t.split("x"); return {v: +v || 0, n: +n || 1}; }); }
+function detStr(p){ return p.length ? p.map(x => x.n > 1 ? x.v + "x" + x.n : String(x.v)).join("+") : "0"; }
+const nbPaq = p => p.reduce((s, x) => s + x.v * x.n, 0);
+function lignes(num, rep, date){ return S.rows.filter(r => !r.Supprime && r.Date === (date ?? S.cur.date) && +r.Comptage === +(num ?? S.cur.num) && (!rep || r.Repere === rep)); }
+function totalRep(rep, num){ const L = lignes(num, rep); return L.length ? L.reduce((s, r) => s + nbPaq(parseDet(r.Detail)), 0) : null; }
+function poids(rep, paq){ const k = kgNum((prodOf(rep) || {}).Poids); return k === null || paq === null ? null : paq * k; }
+function relFile(r){ return r.Date + "_N" + r.Comptage + "_" + S.me.dev + ".csv"; }
+
+/* ---------- Modifications (toutes marquées « à envoyer ») ---------- */
+function touchRow(r){ r.Appareil = S.me.dev; r.Horodatage = stamp(r.Horodatage); S.dirty["releves/" + relFile(r)] = 1; changed(); }
+function touchSess(s){ s.Horodatage = stamp(s.Horodatage); S.dirty["comptages.csv"] = 1; changed(); }
+function touchProd(p){ p.Horodatage = stamp(p.Horodatage); S.dirty["parametres.csv"] = 1; changed(); }
+function changed(){ save(); GH.soon(); }
+
+/* ================= Synchronisation GitHub ================= */
+const T_PAR = {file: "parametres.csv", head: ["Produit","Code_produit","Poids_paquet_kg","Variantes","Supprime","Horodatage"],
+  key: r => r.Produit, list: () => S.prods,
+  out: p => [p.Produit, p.Code, p.Poids, p.Variantes, p.Supprime, p.Horodatage],
+  inn: o => ({Produit: o.Produit, Code: o.Code_produit || "", Poids: o.Poids_paquet_kg || "", Variantes: o.Variantes || "", Supprime: o.Supprime || "", Horodatage: o.Horodatage || OLD})};
+const T_SES = {file: "comptages.csv", head: ["Date","Comptage","Reperes","Cree_par","Supprime","Horodatage"],
+  key: r => r.Date + "|" + r.Comptage, list: () => S.sessions,
+  out: s => [s.Date, s.Comptage, s.Reperes, s.Cree_par, s.Supprime, s.Horodatage],
+  inn: o => ({Date: o.Date, Comptage: String(o.Comptage), Reperes: o.Reperes || "", Cree_par: o.Cree_par || "", Supprime: o.Supprime || "", Horodatage: o.Horodatage || OLD})};
+const REL_HEAD = ["Id","Date","Comptage","Code_produit","Repere","Emplacement","Detail","Paquets","Poids_kg","Compteur","Appareil","Supprime","Horodatage"];
+function relOut(r){ const paq = nbPaq(parseDet(r.Detail)), p = poids(r.Repere, paq); return [r.Id, r.Date, r.Comptage, (prodOf(r.Repere) || {}).Code, r.Repere, r.Emplacement, r.Detail, paq, p === null ? "" : String(p).replace(".", ","), r.Compteur, r.Appareil, r.Supprime, r.Horodatage]; }
+function relIn(o){ return {Id: o.Id, Date: o.Date, Comptage: String(o.Comptage), Repere: o.Repere, Emplacement: o.Emplacement || "", Detail: o.Detail || "0", Compteur: o.Compteur || "", Appareil: o.Appareil || "", Supprime: o.Supprime || "", Horodatage: o.Horodatage || OLD}; }
+function mergeInto(list, keyFn, incoming){ // la ligne la plus récente gagne
+  let n = 0; const idx = new Map(list.map((r, i) => [keyFn(r), i]));
+  incoming.forEach(r => { if (!keyFn(r)) return; const i = idx.get(keyFn(r));
+    if (i === undefined){ idx.set(keyFn(r), list.length); list.push(r); n++; }
+    else if (r.Horodatage > list[i].Horodatage){ list[i] = r; n++; } });
+  return n;
+}
+const b64e = s => { const b = new TextEncoder().encode(s); let x = ""; for (let i = 0; i < b.length; i += 8192) x += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(x); };
+const b64d = s => new TextDecoder().decode(Uint8Array.from(atob(String(s).replace(/\s/g, "")), c => c.charCodeAt(0)));
+
+const GH = {
+  busy: false, again: false, t: null, last: "", state: "loc", msg: "", journal: [],
+  ok(){ return !FRAMED && S.gh.repo && S.gh.token; },
+  log(m){ this.journal.unshift(new Date().toTimeString().slice(0, 8) + " " + m); this.journal.length = Math.min(this.journal.length, 40); },
+  async api(path, opt = {}){
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 15000);
+    try {
+      return await fetch("https://api.github.com/repos/" + S.gh.repo.trim() + path, {method: opt.method || "GET", body: opt.body, cache: "no-store", signal: ctl.signal,
+        headers: {"Accept": "application/vnd.github+json", "Authorization": "Bearer " + S.gh.token.trim(), "X-GitHub-Api-Version": "2022-11-28"}});
+    } finally { clearTimeout(to); }
+  },
+  ref(){ return "?ref=" + encodeURIComponent(S.gh.branch || "main"); },
+  async list(dir){
+    const r = await this.api("/contents/" + dir + this.ref());
+    if (r.status === 404) return {};
+    if (!r.ok) throw this.err(r);
+    const j = await r.json(); return Array.isArray(j) ? Object.fromEntries(j.filter(f => f.type === "file").map(f => [f.name, f.sha])) : {};
+  },
+  async get(path){ const r = await this.api("/contents/" + path + this.ref()); if (!r.ok) throw this.err(r); const j = await r.json(); return {txt: b64d(j.content), sha: j.sha}; },
+  async put(path, txt, sha){
+    const body = {message: "Inventaire " + S.me.qui + " (" + S.me.dev + ") " + path, content: b64e(txt), branch: S.gh.branch || "main"};
+    if (sha) body.sha = sha;
+    const r = await this.api("/contents/" + path, {method: "PUT", body: JSON.stringify(body)});
+    if (r.status === 409 || r.status === 422){ this.log("conflit sur " + path + ", nouvel essai"); return null; }
+    if (!r.ok) throw this.err(r);
+    return (await r.json()).content.sha;
+  },
+  err(r){ const e = new Error("HTTP " + r.status); e.status = r.status; return e; },
+  soon(){ clearTimeout(this.t); this.t = setTimeout(() => this.sync(), 1500); },
+  pending(){ return Object.keys(S.dirty).length; },
+  async sync(){
+    if (!this.ok()){ band(); return; }
+    if (this.busy){ this.again = true; return; }
+    this.busy = true; this.again = false; band("busy", "Synchronisation…");
+    let recu = 0;
+    try {
+      const root = await this.list("");
+      for (const T of [T_PAR, T_SES]){
+        const f = T.file, rs = root[f];
+        if (rs && rs !== S.shas[f]){ const x = await this.get(f); recu += mergeInto(T.list(), T.key, parseCsv(x.txt).map(T.inn)); S.shas[f] = x.sha; this.log("reçu " + f); }
+        if (!rs && T === T_PAR) S.dirty[f] = 1;
+        if (S.dirty[f]){
+          const sha = await this.put(f, toCsv(T.head, T.list().map(T.out)), rs ? S.shas[f] : undefined);
+          if (sha){ S.shas[f] = sha; delete S.dirty[f]; this.log("envoyé " + f); } else { delete S.shas[f]; this.again = true; }
+        }
+      }
+      const rel = await this.list("releves"), lim = fmt(new Date(Date.now() - 120 * 864e5)).slice(0, 10);
+      for (const [name, sha] of Object.entries(rel)){
+        const p = "releves/" + name;
+        if (!name.endsWith(".csv") || name.slice(0, 10) < lim || S.shas[p] === sha || S.dirty[p]) continue;
+        const x = await this.get(p); recu += mergeInto(S.rows, r => r.Id, parseCsv(x.txt).map(relIn)); S.shas[p] = x.sha; this.log("reçu " + p);
+      }
+      for (const p of Object.keys(S.dirty).filter(k => k.startsWith("releves/"))){
+        const name = p.slice(8), m = name.match(/^(\d{4}-\d\d-\d\d)_N(\d+)_/);
+        const mine = S.rows.filter(r => r.Appareil === S.me.dev && r.Date === m[1] && r.Comptage === m[2]);
+        const sha = await this.put(p, toCsv(REL_HEAD, mine.map(relOut)), rel[name] || S.shas[p]);
+        if (sha){ S.shas[p] = sha; delete S.dirty[p]; this.log("envoyé " + p); } else { delete S.shas[p]; this.again = true; }
+      }
+      save();
+      this.last = new Date().toTimeString().slice(0, 8);
+      band(this.pending() ? "busy" : "ok", this.pending() ? "Envoi en cours…" : "Synchronisé à " + this.last);
+    } catch(e){
+      save();
+      const st = e.status, n = this.pending();
+      this.log("erreur " + (st || e.name || e.message));
+      if (st === 401 || st === 403) band("err", "Jeton refusé ou expiré (Paramètres > Synchronisation)");
+      else if (st === 404) band("err", "Dépôt introuvable (vérifier nom et jeton)");
+      else band("off", "Hors ligne" + (n ? " · " + n + " fichier(s) en attente" : "") + " · données gardées sur le téléphone");
+    } finally {
+      this.busy = false;
+      if (recu) refresh();
+      if (this.again) this.soon();
+    }
+  }
+};
+function band(st, msg){
+  if (st){ GH.state = st; GH.msg = msg; }
+  if (!GH.ok()){ GH.state = "loc"; GH.msg = FRAMED ? "Aperçu : synchro impossible ici" : "Mode local · synchro GitHub non configurée"; }
+  const b = document.getElementById("band"); b.className = GH.state; document.getElementById("bandTxt").textContent = GH.msg;
+}
+function refresh(){ // re-rendu après réception, sans casser une saisie
+  const a = document.activeElement;
+  if (a && /INPUT|TEXTAREA/.test(a.tagName)) return;
+  if (!document.getElementById("modal").classList.contains("hide")) return;
+  render();
+}
+
+/* ================= Rendu ================= */
+const app = document.getElementById("app");
+let tab = "compter", filtre = "tous", recherche = "", ed = null, sel = null;
+
+function render(){
+  document.body.classList.toggle("focus", !!(ed || sel));
+  document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+  if (sel) return renderSel();
+  if (ed) return renderSaisie();
+  if (tab === "compter") renderCompter(); else if (tab === "recap") renderRecap(); else renderParam();
+}
+
+function renderCompter(){
+  const s = session();
+  if (!s){
+    app.innerHTML = `<div class="card"><div class="big" style="font-size:18px;color:#fff;font-weight:700">Aucun comptage ouvert</div>
+      <p class="mut">Compteur : <b style="color:#fff">${esc(S.me.qui) || "—"}</b></p>
+      <button class="btn main full" data-a="choisir">Ouvrir ou créer un comptage</button></div>`;
+    return;
+  }
+  const reps = sessReps(s), faits = reps.filter(r => totalRep(r) !== null).length, pct = reps.length ? Math.round(faits * 100 / reps.length) : 0;
+  let h = `<div class="card"><div class="sess">
+    <div><div class="big">${fr(S.cur.date)} · Comptage <span class="num">N°${S.cur.num}</span></div>
+    <div class="lab">Compteur : <b style="color:#fff">${esc(S.me.qui) || "—"}</b></div></div>
+    <button class="btn sm" data-a="choisir">Changer</button></div>
+    <div class="prog"><div style="width:${pct}%"></div></div>
+    <div class="progt"><span><b style="color:#fff">${faits}</b> / ${reps.length} repères comptés</span><span>${pct} %</span></div></div>
+    <input type="search" id="q" placeholder="Rechercher (ex. ST25)" value="${esc(recherche)}">
+    <div class="seg">${[["tous","Tous"],["afaire","À compter"],["faits","Comptés"]].map(([k, l]) => `<button data-f="${k}" class="${filtre === k ? "on" : ""}">${l}</button>`).join("")}</div>
+    <div class="leg"><span><i></i>À compter</span><span><i style="background:var(--ok)"></i>Compté</span><span><i style="background:#5d6b6a"></i>Vide (0)</span></div>`;
+  const q = recherche.trim().toUpperCase(), groupes = new Map();
+  reps.forEach(r => { const i = r.lastIndexOf(" "), p = r.slice(0, i); if (!groupes.has(p)) groupes.set(p, []); groupes.get(p).push(r); });
+  let nb = 0;
+  for (const [p, rs] of groupes){
+    if (q && !p.toUpperCase().includes(q)) continue;
+    const tiles = rs.filter(r => { const t = totalRep(r); return filtre === "tous" || (filtre === "faits" ? t !== null : t === null); });
+    if (!tiles.length) continue;
+    nb++;
+    const tp = rs.reduce((x, r) => x + (totalRep(r) || 0), 0);
+    h += `<div class="prod"><h3>${esc(p)}<small>${tp ? n2(tp) + " paq." : ""}</small></h3><div class="vars">` + tiles.map(r => {
+      const t = totalRep(r);
+      return `<button class="vt ${t === null ? "" : t === 0 ? "zero" : "done"}" data-rep="${esc(r)}"><b>${esc(r.slice(r.lastIndexOf(" ") + 1))}</b><span>${t === null ? "—" : n2(t) + " paq."}</span></button>`;
+    }).join("") + `</div></div>`;
+  }
+  if (!nb) h += `<p class="mut">${filtre === "afaire" && reps.length ? "Tous les repères sont comptés." : "Aucun repère ne correspond."}</p>`;
+  h += `<button class="btn ghost full" style="margin-top:6px" data-a="editSel">+ Ajouter / retirer des repères</button>`;
+  app.innerHTML = h;
+}
+
+/* ---------- Sélection des repères d'un comptage ---------- */
+function ouvrirSel(date, num, isNew){
+  const s = session(date, num);
+  sel = {date, num, isNew, set: new Set(s ? sessReps(s) : [])};
+  render(); window.scrollTo(0, 0);
+}
+function renderSel(){
+  const prev = sel.num > 1 ? session(sel.date, sel.num - 1) : null;
+  let h = `<div class="rhead"><button class="btn sm ghost" data-a="selCancel">‹ Annuler</button><h2 style="font-size:20px">${sel.isNew ? "Nouveau" : "Repères du"} comptage N°${sel.num}</h2></div>
+    <p class="mut" style="margin-top:0">${fr(sel.date)} · Touchez les repères présents à compter. <b style="color:#fff">${sel.set.size}</b> sélectionné(s).</p>
+    <div class="row3"><button class="btn sm" data-a="selAll">Tout</button><button class="btn sm" data-a="selNone">Aucun</button>
+    <button class="btn sm" data-a="selPrev" ${prev ? "" : "disabled"}>${prev ? "Comme N°" + (sel.num - 1) : "Comme N°…"}</button></div>`;
+  if (prev) h += `<button class="btn sm ghost full" style="margin-bottom:10px" data-a="selEcart">Seulement les non comptés du N°${sel.num - 1}</button>`;
+  prods().forEach(p => {
+    const rs = varsOf(p).map(v => p.Produit + " " + v), all = rs.every(r => sel.set.has(r));
+    h += `<div class="prod"><h3>${esc(p.Produit)}<button class="btn sm ghost" style="min-height:36px" data-selp="${esc(p.Produit)}">${all ? "Aucun" : "Tous"}</button></h3><div class="vars">` +
+      rs.map(r => `<button class="vt ${sel.set.has(r) ? "on" : "off"}" data-selr="${esc(r)}"><b>${esc(r.slice(r.lastIndexOf(" ") + 1))}</b>${totalRep(r, sel.num) !== null ? "<span>déjà compté</span>" : ""}</button>`).join("") + `</div></div>`;
+  });
+  h += `<button class="btn main full" style="position:sticky;bottom:calc(env(safe-area-inset-bottom) + 10px);margin-top:8px" data-a="selOk">${sel.isNew ? "Lancer le comptage" : "Valider la liste"} (${sel.set.size})</button>`;
+  app.innerHTML = h;
+}
+function validerSel(){
+  if (!sel.set.size){ toast("Sélectionne au moins un repère"); return; }
+  const order = allReps(), reps = [...sel.set].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  let s = S.sessions.find(x => x.Date === sel.date && +x.Comptage === +sel.num);
+  if (!s){ s = {Date: sel.date, Comptage: String(sel.num), Reperes: "", Cree_par: S.me.qui, Supprime: "", Horodatage: OLD}; S.sessions.push(s); }
+  s.Reperes = reps.join(","); s.Supprime = ""; touchSess(s);
+  S.cur = {date: sel.date, num: sel.num}; save();
+  toast("Comptage N°" + sel.num + " : " + reps.length + " repères"); sel = null; tab = "compter"; render();
+}
+
+/* ---------- Saisie ---------- */
+function ouvrirRep(rep, id){
+  const l = id ? S.rows.find(r => r.Id === id) : null;
+  ed = {rep, id: id || null, piles: l ? merge(parseDet(l.Detail).filter(p => p.v)) : [], cur: "", mult: null, emp: l ? l.Emplacement : ""};
+  render(); window.scrollTo(0, 0);
+}
+function merge(pp){ const o = []; pp.forEach(p => { const l = o[o.length - 1]; if (l && l.v === p.v) l.n += p.n; else o.push({...p}); }); return o; }
+function renderSaisie(){
+  const p = prodOf(ed.rep), k = kgNum(p && p.Poids), L = lignes(null, ed.rep), autres = L.filter(x => x.Id !== ed.id);
+  const paqL = autres.reduce((s, x) => s + nbPaq(parseDet(x.Detail)), 0);
+  const paqE = nbPaq(ed.piles) + (ed.cur ? (+ed.cur) * (ed.mult !== null ? (+ed.mult || 1) : 1) : 0);
+  let h = `<div class="rhead"><button class="btn sm ghost" data-a="retour">‹ Liste</button><h2>${esc(ed.rep)}</h2>
+    <div class="kg">${k === null ? `<span style="color:var(--focus)">Poids/paquet<br>non renseigné</span>` : n2(k) + " kg<br>par paquet"}</div></div>`;
+  if (autres.length) h += `<div class="card" style="padding:8px 10px"><div class="mut">Déjà compté pour ce repère (N°${S.cur.num}) :</div>` + autres.map(x =>
+    `<button class="empl" data-edit="${x.Id}"><div class="d">${esc(x.Detail.replace(/x/g, "×").replace(/\+/g, " + "))}<em>${esc(x.Emplacement || "Sans nom")} · ${esc(x.Compteur)} · ${x.Horodatage.slice(11, 16)}</em></div>
+      <div class="t">${n2(nbPaq(parseDet(x.Detail)))}<small>paq.</small></div><span class="ed">Modifier</span></button>`).join("") + `</div>`;
+  const chips = ed.piles.map((x, i) => (i ? `<span class="plus">+</span>` : "") + `<button class="chip ${x.n > 1 ? "x" : ""}" data-chip="${i}">${x.v}${x.n > 1 ? "×" + x.n : ""}</button>`).join("");
+  const cur = ed.cur ? `${ed.piles.length ? `<span class="plus">+</span>` : ""}<span class="cur">${ed.cur}${ed.mult !== null ? "×" + ed.mult : ""}</span>` : "";
+  h += `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="color:#fff">${ed.id ? "Modifier l'emplacement" : autres.length ? "Nouvel emplacement" : "Emplacement 1"}</b>
+    ${autres.length ? `<span class="mut">Total repère : <b style="color:#fff">${n2(paqL + paqE)}</b> paq.</span>` : ""}</div>
+    <input type="text" id="emp" placeholder="Emplacement (facultatif, ex. Allée B)" value="${esc(ed.emp)}">
+    <div class="screen" style="margin-top:8px"><div class="chips">${chips}${cur}${!chips && !cur ? `<span class="hint">Paquets de la 1re pile, puis « + Pile »</span>` : ""}</div>
+    <div class="tot"><b>${n2(paqE)} paq.</b><span>${k === null ? "— kg" : n2(paqE * k) + " kg"}</span></div></div>
+    <div class="pad">
+      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="op" data-k="back" aria-label="Effacer">⌫</button>
+      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button class="op" data-k="x">×<small>nb de piles</small></button>
+      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button class="add" data-k="add">+ Pile</button>
+      <button class="op" data-k="c">C</button><button class="z" data-k="0">0</button>
+    </div>
+    <div class="row2">${ed.id ? `<button class="btn danger" data-a="suppr">Supprimer</button>` : `<button class="btn" data-a="vide">Vide (0)</button>`}<button class="btn main" data-a="valider">Valider</button></div>
+    <p class="mut" style="margin:8px 0 0">16 + 24 + 30×4 : taper 16, + Pile, 24, + Pile, 30, ×, 4, + Pile. Toucher une pile pour la déplacer, la modifier ou la retirer.</p></div>`;
+  app.innerHTML = h;
+}
+function touche(k){
+  if (/^\d$/.test(k)){
+    if (ed.mult !== null){ if (ed.mult.length < 3) ed.mult = (ed.mult + k).replace(/^0+(?=\d)/, ""); }
+    else if (ed.cur.length < 4) ed.cur = (ed.cur + k).replace(/^0+(?=\d)/, "");
+  } else if (k === "x"){ if (ed.cur && ed.mult === null) ed.mult = ""; else if (!ed.cur) toast("Tape d'abord le nombre de paquets par pile"); }
+  else if (k === "add"){ if (!ed.cur) return; ed.piles = merge([...ed.piles, {v: +ed.cur, n: ed.mult !== null ? (+ed.mult || 1) : 1}]); ed.cur = ""; ed.mult = null; }
+  else if (k === "back"){
+    if (ed.mult !== null){ if (ed.mult) ed.mult = ed.mult.slice(0, -1); else ed.mult = null; }
+    else if (ed.cur) ed.cur = ed.cur.slice(0, -1);
+    else if (ed.piles.length){ const l = ed.piles[ed.piles.length - 1]; if (l.n > 1) l.n--; else ed.piles.pop(); }
+  } else if (k === "c"){ ed.cur = ""; ed.mult = null; }
+  renderSaisie();
+}
+function valider(zero){
+  if (ed.cur) touche("add");
+  if (!zero && !ed.piles.length){ toast("Aucune pile saisie (« Vide (0) » si pas de stock)"); return; }
+  const piles = zero ? [] : ed.piles;
+  let r = ed.id ? S.rows.find(x => x.Id === ed.id) : null;
+  if (!r){ r = {Id: uid(), Date: S.cur.date, Comptage: String(S.cur.num), Repere: ed.rep, Compteur: S.me.qui, Supprime: "", Horodatage: OLD}; S.rows.push(r); }
+  r.Detail = detStr(piles); r.Emplacement = (ed.emp || "").trim(); if (!ed.id) r.Compteur = S.me.qui;
+  touchRow(r);
+  toast(ed.rep + " : " + n2(nbPaq(piles)) + " paquets enregistrés"); ed = null; render();
+}
+
+function pileSheet(i){ // déplacer / modifier / retirer une pile
+  ed.sel = i; const p = ed.piles[i], last = ed.piles.length - 1;
+  modal(`<h2 class="t">Pile ${i + 1} sur ${last + 1}</h2>
+    <div class="screen"><div class="chips">${ed.piles.map((x, j) => (j ? `<span class="plus">+</span>` : "") + `<span class="chip ${x.n > 1 ? "x" : ""} ${j === i ? "sel" : ""}">${x.v}${x.n > 1 ? "×" + x.n : ""}</span>`).join("")}</div></div>
+    <div class="mv"><button class="btn" data-a="pl" ${i ? "" : "disabled"}>◀ Avant</button><button class="btn" data-a="pr" ${i < last ? "" : "disabled"}>Après ▶</button></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label class="f" style="margin-top:0">Paquets par pile</label><input type="text" inputmode="numeric" id="pv" value="${p.v}"></div>
+    <div><label class="f" style="margin-top:0">Nombre de piles</label><input type="text" inputmode="numeric" id="pn" value="${p.n}"></div></div>
+    <div class="row2"><button class="btn danger" data-a="px">Retirer</button><button class="btn main" data-a="pok">OK</button></div>`);
+}
+function pileSave(){ // applique les champs de la fenêtre à la pile sélectionnée
+  const v = parseInt(document.getElementById("pv").value, 10), n = parseInt(document.getElementById("pn").value, 10);
+  if (!(v > 0) || !(n > 0)){ toast("Valeurs invalides"); return false; }
+  ed.piles[ed.sel] = {v: Math.min(v, 9999), n: Math.min(n, 999)}; return true;
+}
+function pileMove(dir){
+  if (!pileSave()) return;
+  const i = ed.sel, j = i + dir; if (j < 0 || j >= ed.piles.length) return;
+  [ed.piles[i], ed.piles[j]] = [ed.piles[j], ed.piles[i]]; renderSaisie(); pileSheet(j);
+}
+
+/* ---------- Récap / export ---------- */
+function renderRecap(){
+  const s = session();
+  if (!s){ app.innerHTML = `<p class="mut">Aucun comptage ouvert.</p>`; return; }
+  const n = S.cur.num, prev = n > 1 && session(S.cur.date, n - 1);
+  let tp = 0, tk = 0, manque = 0, faits = 0;
+  const reps = sessReps(s), lig = reps.map(k => {
+    const t = totalRep(k), p = poids(k, t), pr = prev ? totalRep(k, n - 1) : null;
+    if (t !== null){ faits++; tp += t; if (p === null) manque++; else tk += p; }
+    return {k, t, p, pr, ne: lignes(n, k).length};
+  });
+  app.innerHTML = `<h2 class="t">Récap · ${fr(S.cur.date)} · N°${n}</h2>
+    <div class="card"><div class="stats"><div><b>${faits}/${reps.length}</b><span>repères</span></div><div><b>${n2(tp)}</b><span>paquets</span></div><div><b>${n2(tk / 1000)}</b><span>tonnes</span></div></div>
+    ${manque ? `<p class="mut" style="color:var(--focus);margin:4px 0 0">${manque} repère(s) sans poids/paquet : tonnage incomplet.</p>` : ""}</div>
+    <div class="card" style="padding:6px 10px"><table><thead><tr><th>Repère</th><th class="n">Empl.</th><th class="n">Paquets</th><th class="n">kg</th>${prev ? `<th class="n">Écart N°${n - 1}</th>` : ""}</tr></thead><tbody>` +
+    lig.map(l => { const ec = prev && l.t !== null && l.pr !== null ? l.t - l.pr : null;
+      return `<tr><td>${esc(l.k)}</td><td class="n">${l.ne || ""}</td><td class="n">${l.t === null ? "—" : n2(l.t)}</td><td class="n">${l.p === null ? "—" : n2(l.p)}</td>${prev ? `<td class="n ec ${ec > 0 ? "pos" : ec < 0 ? "neg" : ""}">${ec === null ? "" : ec === 0 ? "=" : (ec > 0 ? "+" : "") + n2(ec)}</td>` : ""}</tr>`; }).join("") +
+    `</tbody><tfoot><tr><td>Total</td><td></td><td class="n">${n2(tp)}</td><td class="n">${n2(tk)}</td>${prev ? "<td></td>" : ""}</tr></tfoot></table></div>
+    <div class="row2"><button class="btn main" data-a="exportD">Export détail</button><button class="btn main" data-a="exportR">Export récap</button></div>
+    <p class="mut">Détail : une ligne par emplacement (piles, compteur, heure). Récap : une ligne par repère. CSV avec code produit, à partager par mail, Teams…</p>`;
+}
+function csvDetail(){
+  return toCsv(["Date","Comptage","Code_produit","Produit","Variante","Repere","Emplacement","Detail","Paquets","Poids_paquet_kg","Poids_kg","Compteur","Horodatage"],
+    lignes().map(r => { const p = prodOf(r.Repere) || {}, paq = nbPaq(parseDet(r.Detail)), kg = poids(r.Repere, paq), i = r.Repere.lastIndexOf(" ");
+      return [r.Date, r.Comptage, p.Code, r.Repere.slice(0, i), r.Repere.slice(i + 1), r.Repere, r.Emplacement, r.Detail.replace(/x/g, "*"), paq, p.Poids, kg === null ? "" : String(kg).replace(".", ","), r.Compteur, r.Horodatage]; }));
+}
+function csvRecap(){
+  return toCsv(["Date","Comptage","Code_produit","Produit","Variante","Repere","Nb_emplacements","Paquets","Poids_paquet_kg","Poids_kg","Statut"],
+    sessReps(session()).map(k => { const p = prodOf(k) || {}, t = totalRep(k), kg = poids(k, t), i = k.lastIndexOf(" ");
+      return [S.cur.date, S.cur.num, p.Code, k.slice(0, i), k.slice(i + 1), k, lignes(null, k).length, t ?? "", p.Poids, kg === null ? "" : String(kg).replace(".", ","), t === null ? "Non compté" : t === 0 ? "Vide" : "Compté"]; }));
+}
+async function exporter(type){
+  const nom = "inventaire_" + S.cur.date + "_N" + S.cur.num + "_" + type + ".csv", txt = type === "detail" ? csvDetail() : csvRecap();
+  if (FRAMED){ voir(nom, txt); return; }
+  const f = new File([txt], nom, {type: "text/csv"});
+  try { if (navigator.canShare && navigator.canShare({files: [f]})){ await navigator.share({files: [f], title: nom}); return; } }
+  catch(e){ if (e && e.name === "AbortError") return; }
+  try { const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = nom; document.body.appendChild(a); a.click(); a.remove(); toast("Fichier téléchargé"); }
+  catch(e){ voir(nom, txt); }
+}
+function voir(nom, txt){
+  modal(`<h2 class="t">${esc(nom)}</h2><p class="mut">${FRAMED ? "Aperçu : l'envoi de fichier est bloqué ici, il fonctionnera dans l'appli." : ""}</p><textarea readonly id="vt">${esc(txt)}</textarea>
+    <div class="row2"><button class="btn ghost" data-a="close">Fermer</button><button class="btn main" data-a="copy">Copier</button></div>`);
+}
+
+/* ---------- Paramètres ---------- */
+function renderParam(){
+  let h = `<h2 class="t">Paramètres</h2>
+  <div class="card"><label class="f" style="margin-top:0">Mon nom (compteur sur ce téléphone)</label><input type="text" id="me" value="${esc(S.me.qui)}" placeholder="Nom"></div>
+  <details class="par"><summary>Produits : code, poids, variantes</summary><div class="in">
+  <p class="mut" style="margin-top:0">Poids théorique d'un paquet (kg), identique pour toutes les variantes du produit. Supprimer ne touche pas aux comptages déjà faits.</p>` +
+  prods().map(p => `<div class="pg"><div class="hd"><b>${esc(p.Produit)}</b><button class="btn sm danger" data-delp="${esc(p.Produit)}">Supprimer</button></div>
+    <div class="two"><label>Code produit<input type="text" inputmode="numeric" data-code="${esc(p.Produit)}" value="${esc(p.Code)}"></label>
+    <label>Poids / paquet (kg)<input type="text" inputmode="decimal" data-kg="${esc(p.Produit)}" value="${esc(p.Poids)}"></label></div>
+    <div class="vlist">${varsOf(p).map(v => `<span class="vchip">${esc(v)}<button data-delv="${esc(p.Produit)}" data-v="${esc(v)}" aria-label="Retirer ${esc(v)}">✕</button></span>`).join("")}
+    <button class="btn sm ghost" data-addv="${esc(p.Produit)}">+ Variante</button></div></div>`).join("") + `</div></details>
+  <details class="par"><summary>Ajouter un produit</summary><div class="in">
+    <label class="f">Produit</label><input type="text" id="np" placeholder="ex. ST30" style="text-transform:uppercase">
+    <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label class="f">Code produit</label><input type="text" inputmode="numeric" id="nc"></div><div><label class="f">Poids / paquet (kg)</label><input type="text" inputmode="decimal" id="nk"></div></div>
+    <label class="f">Variantes</label><div class="chk">${VARS_STD.map(v => `<label><input type="checkbox" value="${v}">${v}</label>`).join("")}</div>
+    <label class="f">Autre variante (facultatif)</label><input type="text" id="nv" placeholder="ex. P7">
+    <button class="btn main full" style="margin-top:12px" data-a="addp">Ajouter</button></div></details>
+  <details class="par"${S.gh.repo ? "" : " open"}><summary>Synchronisation GitHub</summary><div class="in">
+    <p class="mut" style="margin-top:0">À faire une fois sur chaque téléphone. Chaque téléphone envoie ses comptages et récupère ceux des autres toutes les 20 s. Sans réseau, tout reste sur le téléphone et part au retour du réseau.</p>
+    <label class="f">Dépôt des données (compte/nom)</label><input type="text" id="ghr" value="${esc(S.gh.repo)}" placeholder="compte/inventaire-donnees" autocapitalize="off" autocorrect="off">
+    <label class="f">Jeton d'accès</label><input type="password" id="ght" value="${esc(S.gh.token)}" placeholder="github_pat_…" autocapitalize="off" autocorrect="off">
+    <div class="row2"><button class="btn" data-a="ghTest">Tester</button><button class="btn main" data-a="ghSave">Enregistrer</button></div>
+    ${FRAMED ? `<p class="mut">Dans l'aperçu Claude, l'accès à GitHub est bloqué : la synchro ne marchera que dans l'appli publiée.</p>` : ""}
+    <p class="mut">${GH.last ? "Dernière synchro : " + GH.last + ". " : ""}${GH.pending()} fichier(s) en attente d'envoi.</p></div></details>
+  <details class="par"><summary>Comptages enregistrés</summary><div class="in slist">` +
+    S.sessions.filter(s => !s.Supprime).sort((a, b) => (b.Date + b.Comptage).localeCompare(a.Date + a.Comptage)).slice(0, 15).map(s =>
+      `<div class="mut" style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>${fr(s.Date)} · N°${s.Comptage} · ${sessReps(s).length} repères</span><span>${lignes(s.Comptage, null, s.Date).length} empl.</span></div>`).join("") +
+    `</div></details>`;
+  app.innerHTML = h;
+}
+
+/* ---------- Choix du comptage ---------- */
+function choisir(){
+  const d = (document.getElementById("cd") || {}).value || S.cur.date;
+  const ss = S.sessions.filter(s => !s.Supprime && s.Date === d).sort((a, b) => a.Comptage - b.Comptage);
+  const next = ss.length ? Math.max(...ss.map(s => +s.Comptage)) + 1 : 1;
+  modal(`<h2 class="t">Comptage</h2>
+    <label class="f" style="margin-top:0">Compteur (ce téléphone)</label><input type="text" id="cq" value="${esc(S.me.qui)}" placeholder="Nom">
+    <label class="f">Date du comptage</label><input type="date" id="cd" value="${d}">
+    <div class="slist" style="margin-top:12px">${ss.map(s => { const r = sessReps(s), f = r.filter(x => lignes(s.Comptage, x, d).length).length;
+      return `<button class="btn" data-open="${s.Comptage}"><span>N°${s.Comptage} · ${r.length} repères</span><span style="font-weight:400">${f}/${r.length} comptés</span></button>`; }).join("") || `<p class="mut">Aucun comptage à cette date.</p>`}</div>
+    <button class="btn main full" data-new="${next}">+ Nouveau comptage N°${next}</button>
+    <button class="btn ghost full" style="margin-top:8px" data-a="close">Fermer</button>`);
+}
+function lireNom(){ const q = document.getElementById("cq").value.trim(); if (!q){ toast("Nom du compteur obligatoire"); return null; } if (q !== S.me.qui){ S.me.qui = q; save(); } return q; }
+
+/* ---------- Modale / toast ---------- */
+function modal(html){ document.getElementById("modalBox").innerHTML = html; document.getElementById("modal").classList.remove("hide"); }
+function closeModal(){ document.getElementById("modal").classList.add("hide"); }
+let confirmCb = null;
+function confirmer(txt, cb, lib){ confirmCb = cb; modal(`<p style="font-size:17px;color:#fff">${txt}</p><div class="row2"><button class="btn ghost" data-a="close">Annuler</button><button class="btn danger" data-a="yes">${lib || "Confirmer"}</button></div>`); }
+let tt; function toast(t){ const e = document.getElementById("toast"); e.textContent = t; e.classList.remove("hide"); clearTimeout(tt); tt = setTimeout(() => e.classList.add("hide"), 2600); }
+
+/* ================= Événements ================= */
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const d = b.dataset;
+  if (d.tab){ ed = null; sel = null; tab = d.tab; render(); window.scrollTo(0, 0); return; }
+  if (d.f){ filtre = d.f; renderCompter(); return; }
+  if (d.rep){ if (!S.me.qui){ toast("Indique d'abord ton nom"); choisir(); return; } ouvrirRep(d.rep); return; }
+  if (d.k){ touche(d.k); return; }
+  if (d.chip !== undefined){ if (ed.cur) touche("add"); pileSheet(+d.chip); return; }
+  if (d.edit){ ouvrirRep(ed.rep, d.edit); return; }
+  if (d.selr){ sel.set.has(d.selr) ? sel.set.delete(d.selr) : sel.set.add(d.selr); renderSel(); return; }
+  if (d.selp){ const p = S.prods.find(x => x.Produit === d.selp), rs = varsOf(p).map(v => p.Produit + " " + v), all = rs.every(r => sel.set.has(r)); rs.forEach(r => all ? sel.set.delete(r) : sel.set.add(r)); renderSel(); return; }
+  if (d.open){ if (!lireNom()) return; S.cur = {date: document.getElementById("cd").value || today(), num: +d.open}; save(); closeModal(); tab = "compter"; render(); return; }
+  if (d.new){ if (!lireNom()) return; const dt = document.getElementById("cd").value || today(); closeModal(); ouvrirSel(dt, +d.new, true); return; }
+  if (d.addv){ modal(`<h2 class="t">Variante pour ${esc(d.addv)}</h2><input type="text" id="av" placeholder="ex. P5" style="text-transform:uppercase"><div class="row2"><button class="btn ghost" data-a="close">Annuler</button><button class="btn main" data-a="okv" data-p="${esc(d.addv)}">Ajouter</button></div>`); return; }
+  if (d.delv){ confirmer(`Retirer la variante <b>${esc(d.delp || d.delv)} ${esc(d.v)}</b> ?`, () => { const p = S.prods.find(x => x.Produit === d.delv); p.Variantes = varsOf(p).filter(v => v !== d.v).join(","); touchProd(p); renderParam(); }, "Retirer"); return; }
+  if (d.delp){ confirmer(`Supprimer le produit <b>${esc(d.delp)}</b> et toutes ses variantes ?`, () => { const p = S.prods.find(x => x.Produit === d.delp); p.Supprime = "1"; touchProd(p); renderParam(); toast(d.delp + " supprimé"); }, "Supprimer"); return; }
+  switch (d.a){
+    case "bandInfo": modal(`<h2 class="t">Synchronisation</h2><p>${esc(GH.msg)}</p><p class="mut">${GH.pending()} fichier(s) en attente.</p><textarea readonly>${esc(GH.journal.join("\n") || "Journal vide")}</textarea>
+      <div class="row2"><button class="btn ghost" data-a="close">Fermer</button><button class="btn main" data-a="syncNow">Synchroniser</button></div>`); break;
+    case "syncNow": closeModal(); GH.sync(); break;
+    case "choisir": choisir(); break;
+    case "editSel": ouvrirSel(S.cur.date, S.cur.num, false); break;
+    case "selCancel": sel = null; render(); break;
+    case "selAll": allReps().forEach(r => sel.set.add(r)); renderSel(); break;
+    case "selNone": sel.set.clear(); renderSel(); break;
+    case "selPrev": sessReps(session(sel.date, sel.num - 1)).forEach(r => sel.set.add(r)); renderSel(); break;
+    case "selEcart": sel.set.clear(); sessReps(session(sel.date, sel.num - 1)).filter(r => totalRep(r, sel.num - 1) === null).forEach(r => sel.set.add(r)); renderSel(); break;
+    case "selOk": validerSel(); break;
+    case "close": closeModal(); break;
+    case "pl": pileMove(-1); break;
+    case "pr": pileMove(1); break;
+    case "pok": if (pileSave()){ closeModal(); renderSaisie(); } break;
+    case "px": ed.piles.splice(ed.sel, 1); closeModal(); renderSaisie(); break;
+    case "yes": closeModal(); if (confirmCb) confirmCb(); confirmCb = null; break;
+    case "copy": try { await navigator.clipboard.writeText(document.getElementById("vt").value); toast("Copié"); } catch(err){ toast("Copie impossible : sélectionne le texte"); } break;
+    case "retour": ed = null; render(); break;
+    case "valider": valider(false); break;
+    case "vide": confirmer(`Enregistrer <b>${esc(ed.rep)}</b> comme vide (0 paquet) ?`, () => valider(true), "Vide (0)"); break;
+    case "suppr": confirmer("Supprimer cet emplacement ?", () => { const r = S.rows.find(x => x.Id === ed.id); r.Supprime = "1"; touchRow(r); toast("Emplacement supprimé"); ed = null; render(); }, "Supprimer"); break;
+    case "exportD": exporter("detail"); break;
+    case "exportR": exporter("recap"); break;
+    case "okv": { const v = document.getElementById("av").value.trim().toUpperCase(), p = S.prods.find(x => x.Produit === d.p); if (!v || !p) return;
+      if (varsOf(p).includes(v)){ toast("Existe déjà"); return; }
+      p.Variantes = [...varsOf(p), v].join(","); touchProd(p); closeModal(); renderParam(); break; }
+    case "addp": { const nom = document.getElementById("np").value.trim().toUpperCase().replace(/\s+/g, "");
+      const vs = [...document.querySelectorAll(".chk input:checked")].map(i => i.value), o = document.getElementById("nv").value.trim().toUpperCase(); if (o) vs.push(o);
+      if (!nom || !vs.length){ toast("Produit et au moins une variante"); return; }
+      let p = S.prods.find(x => x.Produit === nom);
+      if (p && !p.Supprime){ toast(nom + " existe déjà : ajoute des variantes dans sa fiche"); return; }
+      if (!p){ p = {Produit: nom, Horodatage: OLD}; S.prods.push(p); }
+      Object.assign(p, {Code: document.getElementById("nc").value.trim(), Poids: document.getElementById("nk").value.trim(), Variantes: vs.join(","), Supprime: ""});
+      touchProd(p); renderParam(); toast(nom + " ajouté"); break; }
+    case "ghTest": case "ghSave": {
+      S.gh.repo = document.getElementById("ghr").value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\.git$|\/$/g, "");
+      S.gh.token = document.getElementById("ght").value.trim(); save();
+      if (FRAMED){ toast("Impossible de tester dans l'aperçu"); break; }
+      if (d.a === "ghSave"){ S.shas = {}; toast("Enregistré"); GH.sync(); break; }
+      try { const r = await GH.api(""); if (!r.ok) throw GH.err(r); const j = await r.json();
+        toast(j.permissions && j.permissions.push ? "OK : lecture et écriture autorisées" + (j.private ? "" : " · ATTENTION dépôt public") : "Jeton en lecture seule : écriture refusée"); }
+      catch(err){ toast(err.status === 401 ? "Jeton refusé" : err.status === 404 ? "Dépôt introuvable avec ce jeton" : "Pas de réseau ou erreur (" + (err.status || err.name) + ")"); }
+      break; }
+  }
+});
+let tk = {};
+document.addEventListener("input", e => {
+  const t = e.target, d = t.dataset;
+  if (t.id === "q"){ recherche = t.value; const pos = t.selectionStart; renderCompter(); const q = document.getElementById("q"); q.focus(); q.setSelectionRange(pos, pos); }
+  if (t.id === "emp" && ed) ed.emp = t.value;
+  if (t.id === "me"){ S.me.qui = t.value.trim(); save(); }
+  if (d.kg || d.code){ const p = S.prods.find(x => x.Produit === (d.kg || d.code)); if (!p) return;
+    if (d.kg) p.Poids = t.value.trim(); else p.Code = t.value.trim();
+    clearTimeout(tk[p.Produit]); tk[p.Produit] = setTimeout(() => touchProd(p), 800); save(); }
+});
+document.addEventListener("change", e => { if (e.target.id === "cd") choisir(); });
+document.getElementById("modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) GH.sync(); });
+window.addEventListener("online", () => GH.sync());
+setInterval(() => { if (!document.hidden) GH.sync(); }, 20000);
+band(); render(); GH.sync();
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>
