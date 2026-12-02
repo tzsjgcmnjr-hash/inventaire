@@ -151,7 +151,7 @@ h2.t{font-size:20px;margin:4px 0 10px;color:#fff}
 const FRAMED = window.self !== window.top;
 const CLE = "inventaire_stock_v1";
 const OLD = "2000-01-01 00:00:00";
-const VARS_STD = ["P3", "P4", "P5", "P6", "P8"];
+const VARS_STD = ["P3", "P4", "P5", "P6", "P7", "P8"];
 
 /* ================= Outils ================= */
 const pad2 = n => String(n).padStart(2, "0");
@@ -186,13 +186,13 @@ function parseCsv(txt){ // -> tableau d'objets (1re ligne = en-têtes)
 }
 
 /* ================= Données ================= */
-function defProds(){
-  const L = [];
-  const add = (p, vs) => L.push({Produit: p, Code: "", Poids: "", Variantes: vs.join(","), Supprime: "", Horodatage: OLD});
-  ["PAFC", "PAFR"].forEach(p => add(p, ["P5", "P8"]));
-  add("PAF10", ["P3", "P6"]);
-  ["ST15C","ST20","ST25","ST25C","ST25CS","ST40","ST35","ST50","ST50C","ST60","ST65C"].forEach(p => add(p, ["P3","P4","P5","P6"]));
-  return L;
+function defProds(){ // liste de départ (remplacée par parametres.csv dès la 1re synchro)
+  const ST = ["P3","P4","P6","P7"], R = ["P4","P7"];
+  return [["PAFC","380","1080",["P5","P8"]],["PAFR","381","900",["P5","P8"]],["PAF10","311","1319",["P3","P6"]],
+    ["ST15C","316","1492",ST],["ST20","200","1432",ST],["ST25","250","1740",ST],["ST25C","251","1739",ST],["ST25CS","252","1160",ST],
+    ["ST35","335","1739",ST],["ST40C","400","1740",ST],["ST50","500","1517",ST],["ST50C","501","1706",ST],["ST60","361","1610",ST],["ST65C","650","1437",ST],
+    ["R25C","199","1587",R],["R40C","201","1587",R],["R50C","209","1507",R],["R65C","210","1269",R]]
+    .map(([p, c, k, v]) => ({Produit: p, Code: c, Poids: k, Variantes: v.join(","), Supprime: "", Horodatage: OLD}));
 }
 function devId(){ return Math.random().toString(36).slice(2, 7); }
 
